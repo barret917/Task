@@ -2,17 +2,20 @@ import express from "express";
 import {
   register,
   login,
+  verify2FA,
+  resend2FACode,
+  setup2FA,
+  enable2FA,
+  disable2FA,
   refresh,
   updateUser,
   getUserById,
   getAllUsers,
   deleteUser,
   createUser,
-  getUserActivity,
   logout
 } from "../controllers/authController";
 import { authenticate } from "../middlewares/authMiddleware";
-
 
 const router = express.Router();
 
@@ -21,8 +24,14 @@ router.post("/login", login);
 router.post("/refresh", refresh);
 router.post("/logout", authenticate, logout);
 
+router.post("/2fa/verify", verify2FA);
+router.post("/2fa/resend", resend2FACode);
+router.post("/2fa/setup", authenticate, setup2FA);
+router.post("/2fa/enable", authenticate, enable2FA);
+router.post("/2fa/disable", authenticate, disable2FA);
+
 router.get("/profile", authenticate, (req, res) => {
-  const user = req.user;
+  const user = (req as any).user;
   res.json({
     success: true,
     user: {
@@ -42,7 +51,6 @@ router.get("/profile", authenticate, (req, res) => {
 });
 
 router.put("/profile", authenticate, updateUser);
-router.get("/activity", authenticate, getUserActivity);
 
 router.get("/users", authenticate, getAllUsers);
 router.get("/users/:id", authenticate, getUserById);

@@ -3,8 +3,6 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes";
 import { config } from "dotenv";
 import { createRequire } from "module";
-import { startStatusCronJob } from "./utils/cronJobs";
-import { updateUserActivity } from "./middlewares/activityTracker";
 
 config();
 
@@ -21,9 +19,7 @@ app.use(express.json());
 // Инициализация моделей
 import { initializeModels } from "./models/iniatializeModels";
 initializeModels();
-startStatusCronJob();
 
-app.use("/api", updateUserActivity);
 app.use("/api", authRoutes);
 
 const start = async () => {
