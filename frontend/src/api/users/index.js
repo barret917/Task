@@ -1,4 +1,3 @@
-
 export class UsersAPI {
   constructor(httpClient) {
     this.api = httpClient;
@@ -30,5 +29,25 @@ export class UsersAPI {
 
   refreshToken() {
     return this.api.post('/refresh');
+  }
+
+  verify2FA(data) {
+    return this.api.post('/2fa/verify', data);
+  }
+
+  resend2FACode(data) {
+    return this.api.post('/2fa/resend', data);
+  }
+
+  setup2FA() {
+    return this.api.post('/2fa/setup');
+  }
+
+  enable2FA(data) {
+    return this.api.post('/2fa/enable', data);
+  }
+
+  disable2FA() {
+    return this.api.post('/2fa/disable');
   }
 }

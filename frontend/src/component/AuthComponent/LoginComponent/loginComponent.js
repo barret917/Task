@@ -1,31 +1,53 @@
 import styles from './login.module.scss';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import fotoGif from '../img/font.gif';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
-import { api } from '../../../api/api';
 import { useAuth } from '../../../useContext/AuthContext';
 
 const LoginComponent = () => {
     const navigate = useNavigate();
-    const { login: authLogin } = useAuth();
+    const { login: authLogin, verify2FA, resend2FACode, isLoading, requires2FA: contextRequires2FA, tempToken: contextTempToken } = useAuth();
 
     const [formData, setFormData] = useState({
         login: '',
         password: ''
     });
+    const [twoFACode, setTwoFACode] = useState(['', '', '', '', '', '']);
     const [loginType, setLoginType] = useState('email');
     const [errors, setErrors] = useState({
         login: '',
         password: ''
     });
+    const [twoFAError, setTwoFAError] = useState('');
     const [touched, setTouched] = useState({
         login: false,
         password: false
     });
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [authError, setAuthError] = useState('')
+    const [authError, setAuthError] = useState('');
+    const [localRequires2FA, setLocalRequires2FA] = useState(false);
+    const [localTempToken, setLocalTempToken] = useState(null);
+    const [isResending, setIsResending] = useState(false);
+
+    // Используем ref для отслеживания предыдущего значения из контекста
+    const prevContextRequires2FA = useRef(contextRequires2FA);
+
+    useEffect(() => {
+        console.log('Контекст requires2FA изменился:', contextRequires2FA);
+        console.log('Предыдущее значение:', prevContextRequires2FA.current);
+        
+        // Если контекст изменился с false на true, обновляем локальное состояние
+        if (contextRequires2FA && !prevContextRequires2FA.current) {
+            console.log('Обновляем локальное состояние 2FA');
+            setLocalRequires2FA(true);
+            setLocalTempToken(contextTempToken);
+        }
+        
+        // Обновляем ref текущим значением
+        prevContextRequires2FA.current = contextRequires2FA;
+    }, [contextRequires2FA, contextTempToken]);
 
     const handlePhoneChange = useCallback((value) => {
         let cleaned = value.replace(/[^\d+]/g, '');
@@ -83,6 +105,20 @@ const LoginComponent = () => {
         return Object.keys(newErrors).every(key => !newErrors[key]);
     }, [formData.login, formData.password, loginType]);
 
+    const validate2FACode = useCallback(() => {
+        const code = twoFACode.join('');
+        if (code.length !== 6) {
+            setTwoFAError('Введите полный код из 6 цифр');
+            return false;
+        }
+        if (!/^\d{6}$/.test(code)) {
+            setTwoFAError('Код должен содержать только цифры');
+            return false;
+        }
+        setTwoFAError('');
+        return true;
+    }, [twoFACode]);
+
     const handleChange = useCallback((e) => {
         const { name, value } = e.target;
 
@@ -106,6 +142,35 @@ const LoginComponent = () => {
         }
     }, [touched, validate, loginType, handlePhoneChange]);
 
+    const handle2FACodeChange = useCallback((index, value) => {
+        if (!/^\d?$/.test(value)) return;
+
+        const newCode = [...twoFACode];
+        newCode[index] = value;
+        setTwoFACode(newCode);
+
+        if (twoFAError) {
+            setTwoFAError('');
+        }
+
+        if (value && index < 5) {
+            const nextInput = document.getElementById(`2fa-${index + 1}`);
+            if (nextInput) nextInput.focus();
+        }
+
+        if (newCode.every(char => char !== '')) {
+            const fullCode = newCode.join('');
+            validate2FACode(fullCode);
+        }
+    }, [twoFACode, twoFAError, validate2FACode]);
+
+    const handle2FAKeyDown = useCallback((index, e) => {
+        if (e.key === 'Backspace' && !twoFACode[index] && index > 0) {
+            const prevInput = document.getElementById(`2fa-${index - 1}`);
+            if (prevInput) prevInput.focus();
+        }
+    }, [twoFACode]);
+
     const handleBlur = useCallback((e) => {
         const { name } = e.target;
         setTouched(prev => ({
@@ -115,7 +180,7 @@ const LoginComponent = () => {
         validate();
     }, [validate]);
 
-    const handleSubmit = useCallback(async (e) => {
+    const handleLoginSubmit = useCallback(async (e) => {
         e.preventDefault();
         setTouched({
             login: true,
@@ -133,18 +198,20 @@ const LoginComponent = () => {
                 password: formData.password
             };
 
-            const response = await api.users.login(credentials);
+            console.log('Отправка credentials:', credentials);
 
-            if (response.success && response.accessToken) {
-                authLogin(response.accessToken);
+            const response = await authLogin(credentials);
 
-                console.log(authLogin, 'auth')
-                
-                if (response.success) {
-                    navigate('/');
-                }
+            console.log('Ответ от authLogin:', response);
+
+            // Убираем локальную установку состояния, полагаемся на контекст
+            if (response && response.requires2FA) {
+                console.log('2FA требуется, ждем обновления контекста');
+                // Состояние будет установлено через useEffect при изменении контекста
+            } else if (response && response.success) {
+                navigate('/');
             } else {
-                setAuthError(response.message || 'Ошибка авторизации');
+                setAuthError(response?.message || 'Ошибка авторизации');
             }
         } catch (error) {
             console.error('Ошибка авторизации:', error);
@@ -169,6 +236,48 @@ const LoginComponent = () => {
         }
     }, [formData, loginType, validate, navigate, authLogin]);
 
+    const handle2FASubmit = useCallback(async (e) => {
+        e.preventDefault();
+        
+        const code = twoFACode.join('');
+        if (!validate2FACode(code)) return;
+
+        setIsSubmitting(true);
+        try {
+            const response = await verify2FA(code, localTempToken || contextTempToken);
+
+            if (response && response.success) {
+                setLocalRequires2FA(false);
+                setLocalTempToken(null);
+                navigate('/');
+            } else {
+                setTwoFAError(response?.message || 'Неверный код подтверждения');
+            }
+        } catch (error) {
+            console.error('Ошибка проверки 2FA:', error);
+            setTwoFAError('Ошибка проверки кода. Попробуйте снова.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    }, [twoFACode, validate2FACode, verify2FA, navigate, localTempToken, contextTempToken]);
+
+    const handleResendCode = useCallback(async () => {
+        setIsResending(true);
+        try {
+            const response = await resend2FACode(localTempToken || contextTempToken);
+            if (response && response.success) {
+                setTwoFAError('');
+            } else {
+                setTwoFAError(response?.message || 'Ошибка отправки кода');
+            }
+        } catch (error) {
+            console.error('Ошибка повторной отправки кода:', error);
+            setTwoFAError('Ошибка отправки кода. Попробуйте снова.');
+        } finally {
+            setIsResending(false);
+        }
+    }, [resend2FACode, localTempToken, contextTempToken]);
+
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
     };
@@ -188,13 +297,100 @@ const LoginComponent = () => {
             : formData.login;
     };
 
+    const handleBackToLogin = () => {
+        setLocalRequires2FA(false);
+        setLocalTempToken(null);
+        setTwoFACode(['', '', '', '', '', '']);
+        setTwoFAError('');
+        setAuthError('');
+    };
+
+    // Используем либо состояние из контекста, либо локальное состояние
+    const shouldShow2FA = localRequires2FA || contextRequires2FA;
+
+    console.log('Рендер компонента:', {
+        shouldShow2FA,
+        localRequires2FA,
+        contextRequires2FA,
+        localTempToken,
+        contextTempToken
+    });
+
+    if (shouldShow2FA) {
+        return (
+            <div className={styles.containerLogin}>
+                <img className={styles.backgroundImage} src={fotoGif} alt='Фон авторизации' />
+
+                <div className={styles.loginCard}>
+                    <h2 className={styles.title}>Двухфакторная аутентификация</h2>
+                    <form onSubmit={handle2FASubmit} className={styles.form}>
+                        <div className={styles.twoFAMessage}>
+                            <p>Код подтверждения отправлен на вашу почту</p>
+                            <p>Введите 6-значный код для завершения входа</p>
+                        </div>
+
+                        <div className={styles.twoFACodeContainer}>
+                            {twoFACode.map((digit, index) => (
+                                <input
+                                    key={index}
+                                    id={`2fa-${index}`}
+                                    type="text"
+                                    maxLength="1"
+                                    className={`${styles.twoFAInput} ${twoFAError ? styles.errorInput : ''}`}
+                                    value={digit}
+                                    onChange={(e) => handle2FACodeChange(index, e.target.value)}
+                                    onKeyDown={(e) => handle2FAKeyDown(index, e)}
+                                    onFocus={(e) => e.target.select()}
+                                    autoFocus={index === 0}
+                                />
+                            ))}
+                        </div>
+
+                        {twoFAError && (
+                            <div className={styles.authError}>
+                                {twoFAError}
+                            </div>
+                        )}
+
+                        <div className={styles.twoFAActions}>
+                            <button
+                                type="button"
+                                className={styles.resendButton}
+                                onClick={handleResendCode}
+                                disabled={isResending}
+                            >
+                                {isResending ? 'Отправка...' : 'Отправить код повторно'}
+                            </button>
+                            
+                            <button
+                                type="button"
+                                className={styles.backButton}
+                                onClick={handleBackToLogin}
+                            >
+                                Назад к входу
+                            </button>
+                        </div>
+
+                        <button
+                            type="submit"
+                            className={styles.submitButton}
+                            disabled={isSubmitting || isLoading || twoFACode.some(digit => digit === '')}
+                        >
+                            {isSubmitting ? 'Проверка...' : 'Подтвердить'}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className={styles.containerLogin}>
             <img className={styles.backgroundImage} src={fotoGif} alt='Фон авторизации' />
 
             <div className={styles.loginCard}>
                 <h2 className={styles.title}>Авторизация</h2>
-                <form onSubmit={handleSubmit} className={styles.form}>
+                <form onSubmit={handleLoginSubmit} className={styles.form}>
                     <div className={styles.formGroup}>
                         <label htmlFor="login" className={styles.label}>
                             {loginType === 'email' ? 'Почта' : 'Телефон'}
@@ -261,7 +457,8 @@ const LoginComponent = () => {
                         className={styles.submitButton}
                         disabled={
                             (Object.values(errors).some(Boolean) ||
-                                isSubmitting
+                                isSubmitting ||
+                                isLoading
                             )}
                     >
                         {isSubmitting ? 'Вход...' : 'Войти'}

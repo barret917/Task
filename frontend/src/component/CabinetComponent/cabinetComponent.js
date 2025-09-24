@@ -14,8 +14,7 @@ const CabinetComponent = () => {
         patronymic: '',
         phone: '',
         email: '',
-        role: '',
-        status: ''
+        role: ''
     });
 
     const [loading, setLoading] = useState(true);
@@ -51,15 +50,6 @@ const CabinetComponent = () => {
             'moderator': 'Модератор'
         };
         return roleMap[role] || role;
-    }, []);
-
-    // Функция для преобразования статуса
-    const getStatusDisplay = useCallback((status) => {
-        const statusMap = {
-            'active': 'Активен',
-            'inactive': 'Неактивен'
-        };
-        return statusMap[status] || status;
     }, []);
 
     const handleChange = useCallback((e) => {
@@ -102,7 +92,6 @@ const CabinetComponent = () => {
                         phone: userDataFromResponse.phone || userDataFromResponse.phone_number || userDataFromResponse.phoneNumber || '',
                         email: userDataFromResponse.email || '',
                         role: userDataFromResponse.role || 'user',
-                        status: userDataFromResponse.status || 'active'
                     });
                 } else {
                     setError(response.message || 'Не удалось загрузить данные пользователя');
@@ -138,7 +127,6 @@ const CabinetComponent = () => {
             if (response.success) {
                 setIsDataModalOpen(false);
                 setError(null);
-                // Обновляем данные после успешного сохранения
                 const updatedResponse = await api.users.getMe();
                 if (updatedResponse.success) {
                     const updatedData = updatedResponse.user || updatedResponse;
@@ -209,7 +197,6 @@ const CabinetComponent = () => {
                 <p><strong>Телефон:</strong> {formatPhoneDisplay(userData.phone)}</p>
                 <p><strong>Почта:</strong> {userData.email}</p>
                 <p><strong>Роль:</strong> {getRoleDisplay(userData.role)}</p>
-                <p><strong>Статус:</strong> {getStatusDisplay(userData.status)}</p>
             </div>
 
             <div className={styles.menu}>

@@ -1,4 +1,3 @@
-
 export class AdminAPI {
   constructor(httpClient) {
     this.api = httpClient;

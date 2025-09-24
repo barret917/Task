@@ -1,4 +1,3 @@
-// httpClient.js
 export class HttpClient {
   constructor(baseURL) {
     this.baseURL = baseURL;
@@ -8,51 +7,49 @@ export class HttpClient {
     };
   }
 
-  // httpClient.js - исправленный метод _handleRequest
-async _handleRequest(url, options) {
-  // Применяем interceptors запроса
-  let request = { url, options };
-  for (const interceptor of this.interceptors.request) {
-    request = await interceptor(request);
-  }
-
-  try {
-    const response = await fetch(`${this.baseURL}${request.url}`, request.options);
+  async _handleRequest(url, options) {
+    let request = { url, options };
     
-    // Проверяем статус ответа ДО попытки парсинга JSON
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login?session_expired=true';
-      return Promise.reject(new Error('Unauthorized: Invalid token'));
+    for (const interceptor of this.interceptors.request) {
+      request = await interceptor(request);
     }
 
-    let data;
     try {
-      data = await response.json();
-    } catch (e) {
-      data = {};
-    }
+      const response = await fetch(`${this.baseURL}${request.url}`, request.options);
+      
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login?session_expired=true';
+        return Promise.reject(new Error('Unauthorized: Invalid token'));
+      }
 
-    if (!response.ok) {
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = {
-        status: response.status,
-        data: data
-      };
+      let data;
+      try {
+        data = await response.json();
+      } catch (e) {
+        data = {};
+      }
+
+      if (!response.ok) {
+        const error = new Error(`HTTP error! status: ${response.status}`);
+        error.response = {
+          status: response.status,
+          data: data
+        };
+        throw error;
+      }
+
+      let processedData = data;
+      for (const responseInterceptor of this.interceptors.response) {
+        processedData = await responseInterceptor(processedData, response);
+      }
+
+      return processedData;
+    } catch (error) {
+      console.error('API Error:', error);
       throw error;
     }
-
-    // Применяем interceptors ответа
-    for (const responseInterceptor of this.interceptors.response) {
-      data = await responseInterceptor(data);
-    }
-
-    return data;
-  } catch (error) {
-    console.error('API Error:', error);
-    throw error;
   }
-}
 
   addRequestInterceptor(interceptor) {
     this.interceptors.request.push(interceptor);
@@ -62,8 +59,11 @@ async _handleRequest(url, options) {
     this.interceptors.response.push(interceptor);
   }
 
-  get(url) {
-    return this._handleRequest(url, {
+  get(url, params = {}) {
+    const queryString = Object.keys(params).length > 0 
+      ? `?${new URLSearchParams(params).toString()}`
+      : '';
+    return this._handleRequest(url + queryString, {
       method: 'GET',
       headers: this._getHeaders()
     });

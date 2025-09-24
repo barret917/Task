@@ -103,7 +103,7 @@ export const register = [
         password,
         phoneNumber: phoneNumber || null,
         role: "user",
-        is2FAEnabled: false,
+        is2FAEnabled: true,
         twoFASecret: null,
         twoFABackupCodes: []
       });

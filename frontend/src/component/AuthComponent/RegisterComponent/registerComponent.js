@@ -1,11 +1,11 @@
-import styles from './register.module.scss';
 import { useState, useEffect, useCallback } from 'react';
-import fotoGif from '../img/font.gif';
 import { Link } from 'react-router-dom';
-import RegisterModal from '../RegisterModal/registerModal';
-import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../../../api/api';
+import { useAuth } from '../../../useContext/AuthContext';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import styles from './register.module.scss';
+import fotoGif from '../img/font.gif';
+import RegisterModal from '../RegisterModal/registerModal';
 
 const RegisterComponent = () => {
     const [errors, setErrors] = useState({});
@@ -22,7 +22,9 @@ const RegisterComponent = () => {
         patronymic: '',
         phoneNumber: '+7'
     });
+    
     const navigate = useNavigate();
+    const { register, isLoading } = useAuth();
 
     const handlePhoneChange = useCallback((value) => {
         let cleaned = value.replace(/[^\d+]/g, '');
@@ -130,24 +132,35 @@ const RegisterComponent = () => {
                 patronymic: formData.patronymic || null,
                 phoneNumber: formData.phoneNumber.startsWith('+7')
                     ? formData.phoneNumber
-                    : `+7${formData.phoneNumber}`
+                    : `+7${formData.phoneNumber}`,
             };
 
-            console.log('Отправка данных:', userData);
+            const response = await register(userData);
 
-            const response = await api.users.register(userData);
+            if (response.success) {
+                setIsSuccess(true);
+                
+                setTimeout(() => {
+                    setIsSuccess(false);
+                    navigate('/login');
+                }, 2000);
+            } else {
+                const formErrors = {};
+                
+                if (response.message) {
+                    if (response.message.includes('email')) {
+                        formErrors.email = response.message;
+                    } else if (response.message.includes('телефон')) {
+                        formErrors.phoneNumber = response.message;
+                    } else {
+                        formErrors.general = response.message;
+                    }
+                } else {
+                    formErrors.general = 'Произошла ошибка при регистрации';
+                }
 
-            setIsSuccess(true);
-            console.log('Успешная регистрация:', response);
-
-            if (response.accessToken) {
-                localStorage.setItem('token', response.accessToken);
+                setErrors(formErrors);
             }
-            if (response.refreshToken) {
-                localStorage.setItem('refreshToken', response.refreshToken);
-            }
-
-            setTimeout(() => navigate('/login'), 3000);
 
         } catch (error) {
             console.error('Ошибка регистрации:', error);
@@ -207,7 +220,7 @@ const RegisterComponent = () => {
         } finally {
             setIsSubmitting(false);
         }
-    }, [formData, validate, navigate]);
+    }, [formData, validate, navigate, register]);
 
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
@@ -371,9 +384,9 @@ const RegisterComponent = () => {
                     <button
                         type="submit"
                         className={styles.submitButton}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || isLoading}
                     >
-                        {isSubmitting ? (
+                        {(isSubmitting || isLoading) ? (
                             <>
                                 <span className={styles.spinner} /> Регистрация...
                             </>
