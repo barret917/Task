@@ -1,13 +1,12 @@
 import styles from './login.module.scss';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import fotoGif from '../img/font.gif';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { useAuth } from '../../../useContext/AuthContext';
 
 const LoginComponent = () => {
     const navigate = useNavigate();
-    const { login: authLogin, verify2FA, resend2FACode, isLoading, requires2FA: contextRequires2FA, tempToken: contextTempToken } = useAuth();
+    const { login: authLogin, verify2FA, resend2FACode, isLoading, logout, requires2FA: contextRequires2FA, tempToken: contextTempToken } = useAuth();
 
     const [formData, setFormData] = useState({
         login: '',
@@ -31,21 +30,18 @@ const LoginComponent = () => {
     const [localTempToken, setLocalTempToken] = useState(null);
     const [isResending, setIsResending] = useState(false);
 
-    // Используем ref для отслеживания предыдущего значения из контекста
     const prevContextRequires2FA = useRef(contextRequires2FA);
 
     useEffect(() => {
         console.log('Контекст requires2FA изменился:', contextRequires2FA);
         console.log('Предыдущее значение:', prevContextRequires2FA.current);
         
-        // Если контекст изменился с false на true, обновляем локальное состояние
         if (contextRequires2FA && !prevContextRequires2FA.current) {
             console.log('Обновляем локальное состояние 2FA');
             setLocalRequires2FA(true);
             setLocalTempToken(contextTempToken);
         }
         
-        // Обновляем ref текущим значением
         prevContextRequires2FA.current = contextRequires2FA;
     }, [contextRequires2FA, contextTempToken]);
 
@@ -87,18 +83,18 @@ const LoginComponent = () => {
 
         if (!formData.login.trim()) {
             newErrors.login = loginType === 'email'
-                ? 'Почта обязательна'
-                : 'Телефон обязателен';
+                ? 'Mail is required'
+                : 'Phone is required';
         } else if (loginType === 'email' && !/\S+@\S+\.\S+/.test(formData.login)) {
-            newErrors.login = 'Некорректный формат почты';
+            newErrors.login = 'Incorrect mail format';
         } else if (loginType === 'phone' && !/^\+7\d{10}$/.test(formData.login)) {
-            newErrors.login = 'Некорректный формат телефона (требуется +7XXXXXXXXXX)';
+            newErrors.login = 'Incorrect phone format (+7XXXXXXXXXX)';
         }
 
         if (!formData.password) {
-            newErrors.password = 'Пароль обязателен';
+            newErrors.password = 'Password is required';
         } else if (formData.password.length < 6) {
-            newErrors.password = 'Пароль должен быть не менее 6 символов';
+            newErrors.password = 'The password must be at least 6 characters long';
         }
 
         setErrors(newErrors);
@@ -108,11 +104,11 @@ const LoginComponent = () => {
     const validate2FACode = useCallback(() => {
         const code = twoFACode.join('');
         if (code.length !== 6) {
-            setTwoFAError('Введите полный код из 6 цифр');
+            setTwoFAError('Enter the full 6-digit code');
             return false;
         }
         if (!/^\d{6}$/.test(code)) {
-            setTwoFAError('Код должен содержать только цифры');
+            setTwoFAError('The code must contain only numbers');
             return false;
         }
         setTwoFAError('');
@@ -157,11 +153,6 @@ const LoginComponent = () => {
             const nextInput = document.getElementById(`2fa-${index + 1}`);
             if (nextInput) nextInput.focus();
         }
-
-        if (newCode.every(char => char !== '')) {
-            const fullCode = newCode.join('');
-            validate2FACode(fullCode);
-        }
     }, [twoFACode, twoFAError, validate2FACode]);
 
     const handle2FAKeyDown = useCallback((index, e) => {
@@ -202,12 +193,8 @@ const LoginComponent = () => {
 
             const response = await authLogin(credentials);
 
-            console.log('Ответ от authLogin:', response);
-
-            // Убираем локальную установку состояния, полагаемся на контекст
             if (response && response.requires2FA) {
                 console.log('2FA требуется, ждем обновления контекста');
-                // Состояние будет установлено через useEffect при изменении контекста
             } else if (response && response.success) {
                 navigate('/');
             } else {
@@ -251,7 +238,7 @@ const LoginComponent = () => {
                 setLocalTempToken(null);
                 navigate('/');
             } else {
-                setTwoFAError(response?.message || 'Неверный код подтверждения');
+                setTwoFAError(response?.message || 'Invalid confirmation code');
             }
         } catch (error) {
             console.error('Ошибка проверки 2FA:', error);
@@ -297,12 +284,20 @@ const LoginComponent = () => {
             : formData.login;
     };
 
-    const handleBackToLogin = () => {
+    const handleBackToLogin = async () => {
+        console.log('Нажата кнопка "Назад к входу"');
+        
         setLocalRequires2FA(false);
         setLocalTempToken(null);
         setTwoFACode(['', '', '', '', '', '']);
         setTwoFAError('');
         setAuthError('');
+        
+        await new Promise(resolve => setTimeout(resolve, 0));
+        
+        logout();
+        
+        console.log('Возврат к форме входа');
     };
 
     // Используем либо состояние из контекста, либо локальное состояние
@@ -319,14 +314,12 @@ const LoginComponent = () => {
     if (shouldShow2FA) {
         return (
             <div className={styles.containerLogin}>
-                <img className={styles.backgroundImage} src={fotoGif} alt='Фон авторизации' />
-
                 <div className={styles.loginCard}>
-                    <h2 className={styles.title}>Двухфакторная аутентификация</h2>
+                    <h2 className={styles.title}>Two-Factor Authentication</h2>
                     <form onSubmit={handle2FASubmit} className={styles.form}>
                         <div className={styles.twoFAMessage}>
-                            <p>Код подтверждения отправлен на вашу почту</p>
-                            <p>Введите 6-значный код для завершения входа</p>
+                            <p className={styles.twoFAMessage_p}>The confirmation code has been sent to your email</p>
+                            <p className={styles.twoFAMessage_p}>Enter the 6-digit code from the Google Authenticator app</p>
                         </div>
 
                         <div className={styles.twoFACodeContainer}>
@@ -359,7 +352,7 @@ const LoginComponent = () => {
                                 onClick={handleResendCode}
                                 disabled={isResending}
                             >
-                                {isResending ? 'Отправка...' : 'Отправить код повторно'}
+                                {isResending ? 'Отправка...' : 'Get new'}
                             </button>
                             
                             <button
@@ -376,7 +369,7 @@ const LoginComponent = () => {
                             className={styles.submitButton}
                             disabled={isSubmitting || isLoading || twoFACode.some(digit => digit === '')}
                         >
-                            {isSubmitting ? 'Проверка...' : 'Подтвердить'}
+                            {isSubmitting ? 'Проверка...' : 'Continue'}
                         </button>
                     </form>
                 </div>
@@ -386,15 +379,13 @@ const LoginComponent = () => {
 
     return (
         <div className={styles.containerLogin}>
-            <img className={styles.backgroundImage} src={fotoGif} alt='Фон авторизации' />
 
             <div className={styles.loginCard}>
-                <h2 className={styles.title}>Авторизация</h2>
+                <div className={styles.company}>
+                    <h2 className={styles.title}>Sign in to your account to continue</h2>
+                </div>
                 <form onSubmit={handleLoginSubmit} className={styles.form}>
                     <div className={styles.formGroup}>
-                        <label htmlFor="login" className={styles.label}>
-                            {loginType === 'email' ? 'Почта' : 'Телефон'}
-                        </label>
                         <input
                             type={loginType === 'email' ? 'email' : 'tel'}
                             id="login"
@@ -405,7 +396,7 @@ const LoginComponent = () => {
                             onBlur={handleBlur}
                             placeholder={
                                 loginType === 'email'
-                                    ? 'example@mail.com'
+                                    ? '👤 Email'
                                     : '+7 (999) 123-45-67'
                             }
                         />
@@ -415,7 +406,6 @@ const LoginComponent = () => {
                     </div>
 
                     <div className={styles.formGroup}>
-                        <label htmlFor="password" className={styles.label}>Пароль</label>
                         <div className={styles.passwordInputContainer}>
                             <input
                                 type={showPassword ? "text" : "password"}
@@ -425,7 +415,7 @@ const LoginComponent = () => {
                                 value={formData.password}
                                 onChange={handleChange}
                                 onBlur={handleBlur}
-                                placeholder="Не менее 6 символов"
+                                placeholder="🔒 Password"
                             />
                             <button
                                 type="button"
@@ -448,8 +438,8 @@ const LoginComponent = () => {
                     )}
 
                     <div className={styles.infoAuth}>
-                        <p className={styles.infoAuth_text}>Еще нет аккаунта?</p>
-                        <Link to='/register' className={styles.registerLink}>Зарегистрируйтесь</Link>
+                        <p className={styles.infoAuth_text}>Is no account?</p>
+                        <Link to='/register' className={styles.registerLink}>Register</Link>
                     </div>
 
                     <button
@@ -461,7 +451,7 @@ const LoginComponent = () => {
                                 isLoading
                             )}
                     >
-                        {isSubmitting ? 'Вход...' : 'Войти'}
+                        {isSubmitting ? 'Entrance...' : 'Log in'}
                     </button>
                 </form>
             </div>

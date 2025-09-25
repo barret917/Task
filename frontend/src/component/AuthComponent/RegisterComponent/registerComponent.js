@@ -232,7 +232,6 @@ const RegisterComponent = () => {
 
     return (
         <div className={styles.containerRegister}>
-            <img className={styles.backgroundImage} src={fotoGif} alt='Фон регистрации' />
 
             <div className={styles.registerCard}>
                 <h2 className={styles.title}>Регистрация</h2>

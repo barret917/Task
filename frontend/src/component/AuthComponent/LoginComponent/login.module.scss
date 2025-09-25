@@ -6,16 +6,7 @@
     min-height: 100vh;
     padding: 20px;
     overflow: hidden;
-}
-
-.backgroundImage {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    z-index: 0;
+    background: var(--colorBgLayout, #F5F5F5);
 }
 
 .loginCard {
@@ -31,7 +22,7 @@
 }
 
 .title {
-    color: #333;
+    color: var(--colorText, #000000E0);
     text-align: center;
     margin-bottom: 30px;
     font-size: 24px;
@@ -54,6 +45,31 @@
     color: #555;
     font-size: 14px;
     font-weight: 500;
+}
+.twoFAMessage_p {
+    text-align: center;
+    font-size: 15px;
+    color: var(--colorText, #000000E0);
+}
+.twoFACodeContainer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.twoFAInput {
+    width: 50px;
+    height: 50px;
+    text-align: center;
+    font-size: 20px;
+}
+
+.resendButton {
+    background: var(--Components-Button-Global-colorPrimary, #1677FF);
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
 }
 
 .input {
@@ -87,25 +103,6 @@
     margin-top: 4px;
     display: block;
 }
-
-// .input {
-//     padding: 12px 16px;
-//     border: 1px solid #ddd;
-//     border-radius: 8px;
-//     font-size: 16px;
-//     transition: border-color 0.3s;
-//     background: rgba(255, 255, 255, 0.8);
-
-//     &:focus {
-//         outline: none;
-//         border-color: #667eea;
-//         box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-//     }
-
-//     &::placeholder {
-//         color: #aaa;
-//     }
-// }
 
 .infoAuth {
     display: flex;
@@ -190,9 +187,9 @@
     width: 100%;
     padding: 12px 16px;
     margin-bottom: 20px;
-    background-color: #fee2e2; // светло-красный фон
-    color: #dc2626; // темно-красный текст
-    border: 1px solid #fca5a5; // граница
+    background-color: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fca5a5;
     border-radius: 8px;
     font-size: 14px;
     font-weight: 500;

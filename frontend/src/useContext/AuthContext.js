@@ -92,12 +92,11 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const verify2FA = async (code) => {
+    const verify2FA = async (code, token) => {
         try {
-            setIsLoading(true);
             const response = await api.users.verify2FA({
                 code,
-                tempToken
+                tempToken: token || tempToken
             });
             
             if (response.success) {
