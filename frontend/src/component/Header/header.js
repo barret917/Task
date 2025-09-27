@@ -1,4 +1,4 @@
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import styles from './header.module.scss';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../useContext/AuthContext';

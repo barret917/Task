@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../useContext/AuthContext';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import styles from './register.module.scss';
-import fotoGif from '../img/font.gif';
 import RegisterModal from '../RegisterModal/registerModal';
 
 const RegisterComponent = () => {
@@ -234,6 +233,10 @@ const RegisterComponent = () => {
         <div className={styles.containerRegister}>
 
             <div className={styles.registerCard}>
+                <div className={styles.company}>
+                    <div className={styles.companyLogo}>C</div>
+                    <span className={styles.companyName}>Company</span>
+                </div>
                 <h2 className={styles.title}>Регистрация</h2>
                 {errors.general && (
                     <div className={styles.errorGeneral}>

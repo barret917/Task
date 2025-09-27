@@ -6,15 +6,14 @@
     min-height: 100vh;
     padding: 20px;
     overflow: hidden;
-    background: var(--colorBgLayout, #F5F5F5);
+    background: #F8F8F8;
 }
 
 .loginCard {
     position: relative;
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(10px);
+    background: #ffffff;
     border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     padding: 40px;
     width: 100%;
     max-width: 400px;
@@ -22,11 +21,12 @@
 }
 
 .title {
-    color: var(--colorText, #000000E0);
+    color: #2d3748;
     text-align: center;
     margin-bottom: 30px;
     font-size: 24px;
     font-weight: 600;
+    line-height: 1.2;
 }
 
 .form {
@@ -55,7 +55,9 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
 }
 
 .twoFAInput {
@@ -63,28 +65,58 @@
     height: 50px;
     text-align: center;
     font-size: 20px;
-}
-
-.resendButton {
-    background: var(--Components-Button-Global-colorPrimary, #1677FF);
-    width: 100%;
-    padding: 10px;
-    border-radius: 10px;
-}
-
-.input {
-    // базовые стили инпута
-    padding: 12px 16px;
-    border: 1px solid #ddd;
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
-    font-size: 15px;
+    background: #ffffff;
     transition: all 0.3s ease;
-    width: 100%;
 
     &:focus {
         outline: none;
         border-color: #667eea;
         box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+    }
+}
+
+.resendButton {
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+        background: #5a67d8;
+    }
+
+    &:disabled {
+        background: #cbd5e0;
+        cursor: not-allowed;
+    }
+}
+
+.input {
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    width: 100%;
+    background: #ffffff;
+    color: #2d3748;
+
+    &:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+    }
+
+    &::placeholder {
+        color: #a0aec0;
+        font-weight: 400;
     }
 }
 
@@ -107,14 +139,14 @@
 .infoAuth {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 8px;
-    margin: 10px 0;
-    font-size: 12px;
+    margin: 20px 0;
+    font-size: 14px;
 }
 
 .infoAuth_text {
-    color: #666;
+    color: #718096;
     margin: 0;
 }
 
@@ -122,28 +154,29 @@
     color: #667eea;
     text-decoration: none;
     font-weight: 600;
-    transition: color 0.2s;
+    transition: all 0.3s ease;
 
     &:hover {
         color: #764ba2;
         text-decoration: underline;
+        transform: translateY(-1px);
     }
 }
 
 .submitButton {
-    background-color: #e74c3c;
+    background: #667eea;
     color: white;
     border: none;
-    padding: 1rem;
-    font-size: 1rem;
+    padding: 12px 24px;
+    font-size: 15px;
     font-weight: 600;
-    border-radius: 4px;
+    border-radius: 8px;
     cursor: pointer;
-    transition: all 0.3s;
-    margin-top: 1rem;
+    transition: all 0.3s ease;
+    margin-top: 8px;
 
     &:hover {
-        background-color: #c0392b;
+        background: #5a67d8;
     }
 
     &:active {
@@ -151,8 +184,9 @@
     }
 
     &:disabled {
-        background-color: #cccccc;
+        background: #cbd5e0;
         cursor: not-allowed;
+        transform: none;
     }
 }
 
@@ -208,4 +242,61 @@
             transform: translateY(0);
         }
     }
+}
+
+// 2FA стили
+.twoFAMessage {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.twoFAActions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.backButton {
+    background: transparent;
+    color: #667eea;
+    border: 1px solid #667eea;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s ease;
+
+    &:hover {
+        background: #667eea;
+        color: white;
+    }
+}
+
+// Логотип компании
+.company {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.companyLogo {
+    width: 24px;
+    height: 24px;
+    background: #667eea;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.companyName {
+    color: #2d3748;
+    font-size: 16px;
+    font-weight: 600;
 }

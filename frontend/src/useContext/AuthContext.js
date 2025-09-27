@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }) => {
         } else {
             setIsLoading(false);
         }
-    }, []);
+    }, [loadUserData]);
 
     const loadUserData = async () => {
         try {

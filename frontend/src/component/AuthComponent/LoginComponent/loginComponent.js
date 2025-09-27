@@ -153,7 +153,7 @@ const LoginComponent = () => {
             const nextInput = document.getElementById(`2fa-${index + 1}`);
             if (nextInput) nextInput.focus();
         }
-    }, [twoFACode, twoFAError, validate2FACode]);
+    }, [twoFACode, twoFAError]);
 
     const handle2FAKeyDown = useCallback((index, e) => {
         if (e.key === 'Backspace' && !twoFACode[index] && index > 0) {
@@ -315,10 +315,13 @@ const LoginComponent = () => {
         return (
             <div className={styles.containerLogin}>
                 <div className={styles.loginCard}>
+                    <div className={styles.company}>
+                        <div className={styles.companyLogo}>C</div>
+                        <span className={styles.companyName}>Company</span>
+                    </div>
                     <h2 className={styles.title}>Two-Factor Authentication</h2>
                     <form onSubmit={handle2FASubmit} className={styles.form}>
                         <div className={styles.twoFAMessage}>
-                            <p className={styles.twoFAMessage_p}>The confirmation code has been sent to your email</p>
                             <p className={styles.twoFAMessage_p}>Enter the 6-digit code from the Google Authenticator app</p>
                         </div>
 
@@ -382,8 +385,10 @@ const LoginComponent = () => {
 
             <div className={styles.loginCard}>
                 <div className={styles.company}>
-                    <h2 className={styles.title}>Sign in to your account to continue</h2>
+                    <div className={styles.companyLogo}>C</div>
+                    <span className={styles.companyName}>Company</span>
                 </div>
+                <h2 className={styles.title}>Sign in to your account to continue</h2>
                 <form onSubmit={handleLoginSubmit} className={styles.form}>
                     <div className={styles.formGroup}>
                         <input
